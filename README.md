@@ -16,13 +16,14 @@ Back up config/config.js and add this complete entry inside the modules array.
 ```js
 {
   module: "MMM-YouTubeLive",
-  position: "bottom_right",
+  position: "bottom_left",
   config: {
     width: 480,
     height: 270,
     muted: true,
     showControls: false,
     rotationInterval: 60000,
+    quietHours: { start: 23, end: 7 },
     videos: [
       { id: "nkMzeg5QbgY", name: "Beech Mountain Entrance" }
     ]
@@ -31,6 +32,12 @@ Back up config/config.js and add this complete entry inside the modules array.
 ```
 
 Choose a position with enough room. To rotate, append more entries with 11-character video IDs and optional descriptive names. Rotation starts after playback begins. The interval is in milliseconds with a five-second minimum. Zero disables timed rotation. A single feed stays active. Each dimension has a 200 px minimum.
+
+## Daily quiet hours
+
+By default, including after an upgrade, the player shuts down at 11 pm and resumes at 7 am if the module is visible. This uses the display computer's local time. The module keeps its layout space blank and cancels retries and rotation overnight. Starting the mirror during quiet hours leaves the player unloaded.
+
+Use whole hours from 0 through 23. Set `quietHours: false` for continuous playback. Invalid or equal hours disable scheduling with a warning.
 
 ## Validate and start
 
@@ -54,6 +61,6 @@ Confirm automatic playback and check the layout. If using a carousel, verify tha
 
 ## Testing
 
-The example stream played in a standalone Chromium iframe on a Raspberry Pi 4 with an autoplay override. Playback in Electron still needs hardware verification.
+The example stream played in MagicMirror Electron on a Raspberry Pi 4 at 480 × 270 before scheduling was added. The overnight transition has been tested with a simulated clock.
 
 Run `node --test` from this directory with Node 22 or newer. Tests mock the browser and YouTube.

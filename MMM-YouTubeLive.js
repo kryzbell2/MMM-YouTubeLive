@@ -5,6 +5,7 @@ Module.register("MMM-YouTubeLive", {
   defaults: {
     width: 480, height: 270, muted: true, showControls: false,
     rotationInterval: 60000,
+    quietHours: { start: 23, end: 7 },
     videos: [{ id: "nkMzeg5QbgY", name: "Beech Mountain Entrance" }]
   },
 
@@ -24,6 +25,19 @@ Module.register("MMM-YouTubeLive", {
     if (!this.feeds.length) {
       this.box.textContent = "Check YouTube video IDs";
       return;
+    }
+    const hours = this.config.quietHours;
+    if (hours && [hours.start, hours.end].every(h => Number.isInteger(h) && h >= 0 && h <= 23)
+        && hours.start !== hours.end) {
+      this.hours = hours;
+      // Recheck at minute boundaries so clock changes don't shift the local schedule.
+      const checkClock = () => {
+        this.syncPlayback();
+        this.clockTimer = setTimeout(checkClock, 60000 - Date.now() % 60000);
+      };
+      checkClock();
+    } else if (hours) {
+      console.warn("[MMM-YouTubeLive] Invalid quietHours, scheduling disabled");
     }
     this.observer = new IntersectionObserver(([entry]) => {
       this.visible = entry.isIntersecting && entry.intersectionRatio >= 0.5;
@@ -45,8 +59,15 @@ Module.register("MMM-YouTubeLive", {
     this.syncPlayback();
   },
 
+  isQuiet() {
+    if (!this.hours) return false;
+    const { start, end } = this.hours;
+    const hour = new Date().getHours();
+    return start > end ? hour >= start || hour < end : hour >= start && hour < end;
+  },
+
   syncPlayback() {
-    const active = this.visible && !this.suspended && !document.hidden;
+    const active = this.visible && !this.suspended && !document.hidden && !this.isQuiet();
     if (active && !this.running) this.playFeed();
     if (!active && this.running) this.releaseFeed();
   },
@@ -63,6 +84,7 @@ Module.register("MMM-YouTubeLive", {
 
   playFeed() {
     this.releaseFeed();
+    if (this.isQuiet()) return;
     this.running = true;
     const token = this.generation;
     const current = () => token === this.generation;
@@ -101,6 +123,7 @@ Module.register("MMM-YouTubeLive", {
 
     const attach = () => {
       if (!current()) return;
+      if (this.isQuiet()) return this.releaseFeed();
       const frame = document.createElement("iframe");
       frame.title = feed.name || feed.id;
       frame.width = this.box.style.width.slice(0, -2);
